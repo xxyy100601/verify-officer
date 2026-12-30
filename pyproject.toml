@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "verify-officer"
-version = "0.3.0"
+version = "0.4.0"
 description = "验收官：给用 AI 写代码的人用的编码验收工具——只认证据，不认 AI 自述"
 requires-python = ">=3.10"
 dependencies = ["playwright>=1.40", "PyYAML>=6.0"]

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""命令行入口：verify-officer init / run / inspect / doctor / mcp。"""
+"""命令行入口：verify-officer init / run / ui / inspect / doctor / mcp。"""
 from __future__ import annotations
 
 import argparse
@@ -21,6 +21,7 @@ from .runner import (
     select_checks,
 )
 from .server import ServerError
+from .ui_server import serve_ui
 
 
 def _fix_console() -> None:
@@ -190,6 +191,21 @@ def cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ui(args: argparse.Namespace) -> int:
+    try:
+        return serve_ui(
+            args.config,
+            port=args.port,
+            open_browser=not args.no_open,
+        )
+    except ConfigError as e:
+        print(f"[配置错误] {e}", file=sys.stderr)
+        return 2
+    except RunError as e:
+        print(f"[启动失败] {e}", file=sys.stderr)
+        return 2
+
+
 def cmd_mcp(_args: argparse.Namespace) -> int:
     return run_mcp_server()
 
@@ -233,6 +249,12 @@ def build_parser() -> argparse.ArgumentParser:
     pd = sub.add_parser("doctor", help="自检环境与配置")
     pd.add_argument("-c", "--config", default=None, help="顺便校验这份配置")
     pd.set_defaults(func=cmd_doctor)
+
+    pu = sub.add_parser("ui", help="启动本地可视化控制台（查看历史趋势、基线截图对比、按钮触发复测）")
+    pu.add_argument("-c", "--config", default="verify.yaml", help="配置文件路径（默认 ./verify.yaml）")
+    pu.add_argument("--port", type=int, default=8765, help="监听端口（默认 8765，占用时自动顺延）")
+    pu.add_argument("--no-open", action="store_true", help="启动后不自动打开浏览器，仅打印访问地址")
+    pu.set_defaults(func=cmd_ui)
 
     pm = sub.add_parser("mcp", help="以 stdio 模式启动 MCP Server（需安装可选依赖 mcp）")
     pm.set_defaults(func=cmd_mcp)

@@ -4,10 +4,13 @@
 
 给“用 AI 写代码、但不手写代码”的人用的**编码验收工具**。AI 说“已修复”不算数：验收官按声明式 `verify.yaml` 驱动本机 Chrome / Edge 真点一遍、校验页面文字与路由跳转、上传文件并截图留证，输出单文件 HTML 报告与带回归告警的 `fix-prompt.md`，同时支持以 MCP Server 接入 Antigravity 等 AI 客户端完成自动探测 → 验收 → 读证据自修闭环。
 
-- 当前版本：`v0.3.0` · 开源协议：`MIT`
+- 当前版本：`v0.4.0` · 开源协议：`MIT`
+
+![verify-officer 本地可视化控制台](docs/ui-preview.png)
 
 ## 核心特性
 
+- **本地可视化控制台（`verify-officer ui`）**：零新增依赖、纯离线单页应用，支持最近 15 次通过率趋势条、按钮一键触发全量/冒烟/失败项/单条重跑、实时滚动日志、一键复制 `fix-prompt.md`，以及「上次通过（基线） vs 本次截图」左右并排对比。
 - **普通网页 + Flutter Web 双适配**：自动识别普通 DOM 网页与 Flutter Web（CanvasKit 自动开启无障碍语义树，兼容纯 `aria-label` 首屏）。
 - **真实交互与失败现场快照**：支持 `fill` / `press` / `click`（同名 `nth` + 视口外自动滚动）/ `upload` / `expect_url` / `expect_absent(for_ms)`、`macros` 步骤复用、`${ENV}` 环境变量与 `auth` 登录态复用；自动采集控制台与 4xx/5xx 网络报错，失败时截屏并附带最多 25 个当前可见可交互元素对照。
 - **基线对比与回归告警**：自动匹配最近一次全量通过基线（自动跳过 `--only` / `--tag` / `--failed-only` 局部运行），新增回归项在报告顶部和 `fix-prompt.md` 置顶红标提示。
@@ -37,6 +40,9 @@ python -m verifyofficer run -c verify.yaml --failed-only
 
 # 5. 跑完直接打开报告（支持点击截图 Lightbox 放大查看）
 python -m verifyofficer run -c verify.yaml --open
+
+# 6. 启动本地可视化控制台（趋势图 + 实时日志 + 基线截图并排对比 + 点按钮复测）
+python -m verifyofficer ui -c verify.yaml
 ```
 
 也可以装成命令（可选）：
@@ -91,12 +97,20 @@ python -m verifyofficer inspect -c examples/oral-practice/verify.yaml --json --o
 ```
 自动识别普通网页 / Flutter Web 并开启语义树，输出页面模式、视口、可见文本片段，以及可交互元素列表（含文本、`role`/`tag`、是否可输入/可点击、`placeholder`/`aria-label`、是否在视口内、同名元素的 `nth` 序号提示）。
 
-### 4. `doctor` — 环境与配置自检
+### 4. `ui` — 本地可视化控制台
+```bash
+python -m verifyofficer ui [-c verify.yaml] [--port 8765] [--no-open]
+```
+- 仅监听 `127.0.0.1`（端口被占用时自动顺延），全离线原生单页应用，无外部 CDN 依赖；
+- 支持「有头模式」开关、一键触发**运行全量 / 只跑冒烟 (`smoke`) / 只跑失败项 / 单条重跑**（内置单任务并发锁，防止同时启动冲突）；
+- 展示最近 15 次通过率趋势柱条、实时执行日志、一键复制 `fix-prompt.md`，并在存在基线截图时自动提供 **「上次通过（基线） vs 本次截图」左右并排对比**（失败/回归项默认直接展开对比）。
+
+### 5. `doctor` — 环境与配置自检
 ```bash
 python -m verifyofficer doctor -c examples/oral-practice/verify.yaml
 ```
 
-### 5. `mcp` — 轻量 MCP Server（stdio）
+### 6. `mcp` — 轻量 MCP Server（stdio）
 ```bash
 python -m verifyofficer mcp
 ```
@@ -225,7 +239,7 @@ checks:
 ```
 verify-officer/
   verifyofficer/
-    cli.py             # 命令行：init / run / inspect / doctor / mcp
+    cli.py             # 命令行：init / run / ui / inspect / doctor / mcp
     config.py          # verify.yaml 读取、${ENV} 替换、macros 展开与校验
     init_cmd.py        # 一键初始化：自动探测项目类型、生成模板与 AI 验收规则
     server.py          # 被测服务：复用 / 启动 / 整棵进程树清理
@@ -233,13 +247,17 @@ verify-officer/
     inspect.py         # 页面探测：可见文本与可交互元素摘要
     report.py          # report.html / report.json / fix-prompt.md（含基线回归告警）
     runner.py          # 串联验收、浏览器兜底启动、基线对比与 doctor 自检
+    ui_server.py       # 本地可视化控制台服务端（127.0.0.1，ThreadingHTTPServer）
     mcp_server.py      # 轻量 MCP Server（stdio）与纯 Python 工具函数
-    templates/report.html
+    templates/
+      report.html      # 单文件验收报告模板
+      ui.html          # 本地控制台单页前端（零外部依赖）
   tests/
     test_batch1.py     # v0.2 Batch 1 单元与端到端测试
     test_batch2.py     # v0.2 Batch 2 单元与端到端测试（inspect / 基线回归 / MCP）
     test_batch3.py     # v0.3 Batch 1 单元与端到端测试（env / macros / expect_url / upload / init）
     test_batch4.py     # v0.3 Batch 2 单元与端到端测试（失败元素快照 / tags / auth 复用）
+    test_batch5_ui.py  # v0.4.0 本地可视化控制台 API / 安全 / 并发 / Playwright 渲染测试
   examples/oral-practice/verify.yaml
   pyproject.toml
 ```
