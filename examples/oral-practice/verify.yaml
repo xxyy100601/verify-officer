@@ -1,0 +1,186 @@
+# 验收官配置：口语跟读 App（Flutter Web 构建产物）
+# 用法（在 verify-officer 目录下）：
+#   python -m verifyofficer run -c examples/oral-practice/verify.yaml
+project: 口语跟读 App
+# 请替换为你的本地项目路径，或通过环境变量覆盖（如 ORAL_PRACTICE_DIR）
+project_dir: "${ORAL_PRACTICE_DIR:-/path/to/your-project}"
+
+serve:
+  # 直接托管 build/web 静态目录；如果 8088 已有服务在跑会自动复用
+  dir: build/web
+  host: 127.0.0.1
+  port: 8088
+  url: http://127.0.0.1:8088/
+  ready_timeout: 20
+
+browser:
+  width: 430
+  height: 900
+  locale: zh-CN
+  headed: false
+  step_delay_ms: 300
+  action_timeout: 6
+  flutter_ready_timeout: 15
+
+checks:
+  - id: home
+    title: 首页正常展示：标题、今日目标、课程卡
+    steps:
+      - action: goto
+      - action: expect_text
+        text: 口语跟读
+      - action: expect_text
+        text: 今日目标
+      - action: expect_text
+        text: 咖啡店点单
+      - action: expect_text
+        text: 全部课程
+
+  - id: course-detail
+    title: 点课程卡进入课程详情，句子列表有内容
+    steps:
+      - action: goto
+      - action: click
+        text: 咖啡店点单
+        role: progressbar
+      - action: expect_text
+        text: 开始学习
+      - action: expect_text
+        text: 跟读练习
+      - action: expect_text
+        text: 句子列表
+      - action: expect_text
+        text: 词条完整度 100%
+      - action: expect_text
+        text: Hi there, what can I get for you today?
+
+  - id: learn-next
+    title: 进入逐句学习，点「下一句」切到第 2 句
+    steps:
+      - action: goto
+      - action: click
+        text: 咖啡店点单
+        role: progressbar
+      - action: click
+        text: 开始学习
+      - action: expect_text
+        text: 第 1 / 18 句
+      - action: expect_text
+        text: Hi there, what can I get for you today?
+      - action: click
+        text: 下一句
+        role: button
+      - action: expect_text
+        text: 第 2 / 18 句
+      - action: expect_text
+        text: Could I get a medium latte, please?
+
+  - id: word-lookup
+    title: 点句中单词弹出词卡：音标、释义、加入生词库
+    steps:
+      - action: goto
+      - action: click
+        text: 咖啡店点单
+        role: progressbar
+      - action: click
+        text: 开始学习
+      - action: click
+        text: today
+        role: button
+      - action: expect_text
+        text: 今天
+      - action: expect_text
+        text: 原句
+      - action: expect_text
+        text: 加入生词库
+
+  - id: add-word-sync
+    title: 加入生词库后，生词库和统计页都能看到
+    steps:
+      - action: goto
+      - action: click
+        text: 咖啡店点单
+        role: progressbar
+      - action: click
+        text: 开始学习
+      - action: click
+        text: today
+        role: button
+      - action: click
+        text: 加入生词库
+      - action: expect_text
+        text: 已加入生词库
+      # 点词卡外空白处关掉词卡
+      - action: click_at
+        x: 215
+        y: 150
+      - action: click
+        text: Back
+        role: button
+      - action: click
+        text: Back
+        role: button
+      - action: click
+        text: 生词库
+        role: tab
+      - action: expect_text
+        text: 生词库 1 个
+      - action: expect_text
+        text: today
+      - action: click
+        text: 统计
+        role: tab
+      - action: expect_text
+        text: 生词数量 1 个
+
+  - id: vocab-empty
+    title: 生词库初始为空态，添加入口可见
+    steps:
+      - action: goto
+      - action: click
+        text: 生词库
+        role: tab
+      - action: expect_text
+        text: 生词库还是空的
+      - action: expect_text
+        text: 手动添加
+      - action: expect_text
+        text: 批量添加
+      - action: expect_text
+        text: 拍照识图
+
+  - id: stats
+    title: 统计页展示四张数据卡与近 7 天
+    steps:
+      - action: goto
+      - action: click
+        text: 统计
+        role: tab
+      - action: expect_text
+        text: 学习统计
+      - action: expect_text
+        text: 已学课程
+      - action: expect_text
+        text: 已学句子
+      - action: expect_text
+        text: 生词数量
+      - action: expect_text
+        text: 连续学习
+      - action: expect_text
+        text: 近 7 天已学句子
+
+  - id: settings
+    title: 我的页展示每日目标、语音、清空学习记录
+    steps:
+      - action: goto
+      - action: click
+        text: 我的
+        role: tab
+      - action: expect_text
+        text: 每日目标
+      - action: expect_text
+        text: 美式 en-US
+      - action: expect_text
+        text: 英式 en-GB
+      - action: expect_text
+        text: 清空学习记录
